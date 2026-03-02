@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MP2I Informatique — 3.2 Structures de données séquentielles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700&family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #09080d;
+  --surface: #100f16;
+  --surface2: #16151e;
+  --border: #22202e;
+  --accent: #f43f5e;
+  --accent2: #a78bfa;
+  --accent3: #34d399;
+  --warn: #fbbf24;
+  --text: #ede9f8;
+  --text-muted: #504d65;
+  --text-dim: #9b97b8;
+  --c-color: #60a5fa;
+  --ocaml-color: #fb923c;
+  --radius: 12px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Radial glows */
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 40% at 10% 0%, rgba(244,63,94,.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 60% at 90% 100%, rgba(167,139,250,.05) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+.page{position:relative;z-index:1;max-width:1020px;margin:0 auto;padding:40px 24px 80px;}
+
+/* ─── HEADER ─── */
+header{margin-bottom:52px;}
+.breadcrumb{font-family:'Space Mono',monospace;font-size:11px;color:var(--text-muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.breadcrumb span{color:var(--accent);}
+.breadcrumb a{color:var(--text-muted);text-decoration:none;transition:color .15s;}
+.breadcrumb a:hover{color:var(--accent);}
+h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;line-height:1.1;letter-spacing:-.02em;}
+h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.subtitle{margin-top:12px;color:var(--text-dim);font-size:1.05rem;font-weight:300;max-width:620px;line-height:1.6;}
+.tag-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;}
+.tag{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:20px;border:1px solid;}
+.tag-s1{color:var(--accent);border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.07);}
+.tag-s2{color:var(--accent2);border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);}
+.tag-lang{color:var(--c-color);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.07);}
+.tag-lang2{color:var(--ocaml-color);border-color:rgba(251,146,60,.3);background:rgba(251,146,60,.07);}
+
+/* Progress */
+.progress-bar{background:var(--surface);border:1px solid var(--border);border-radius:30px;padding:10px 18px;display:flex;align-items:center;gap:14px;margin-bottom:36px;}
+.progress-track{flex:1;height:4px;background:var(--border);border-radius:2px;}
+.progress-fill{height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;width:0;transition:width .5s ease;}
+.progress-info{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;color:var(--text-muted);white-space:nowrap;}
+
+/* Section cards */
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden;transition:border-color .2s;}
+.section-card:hover{border-color:rgba(244,63,94,.25);}
+.section-card.open .section-body{display:block;}
+.section-card.open .section-chevron{transform:rotate(180deg);}
+.section-header{display:flex;align-items:center;gap:16px;padding:20px 24px;cursor:pointer;user-select:none;}
+.section-number{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--accent);min-width:24px;}
+.section-title{font-weight:600;font-size:1.05rem;flex:1;}
+.section-chevron{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .3s,border-color .2s;font-size:10px;color:var(--text-muted);}
+.section-card:hover .section-chevron{border-color:var(--accent);color:var(--accent);}
+.section-chevron::after{content:'▼';}
+.section-body{display:none;padding:0 24px 28px;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+h2{font-size:1.45rem;font-weight:800;margin:28px 0 14px;letter-spacing:-.01em;}
+h3{font-size:1.05rem;font-weight:600;margin:22px 0 10px;color:var(--text-dim);}
+p{color:var(--text-dim);line-height:1.7;margin-bottom:14px;font-size:.95rem;}
+strong{color:var(--text);}
+
+/* Programme table */
+.prog-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.88rem;}
+.prog-table th{background:var(--surface2);border:1px solid var(--border);padding:10px 14px;text-align:left;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;color:var(--accent);text-transform:uppercase;}
+.prog-table td{border:1px solid var(--border);padding:12px 14px;color:var(--text-dim);line-height:1.55;vertical-align:top;}
+.prog-table tr:hover td{background:rgba(244,63,94,.03);}
+.prog-table td:first-child{color:var(--text);font-weight:600;font-size:.85rem;}
+.badge-s1{font-family:'Space Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(244,63,94,.12);color:var(--accent);border:1px solid rgba(244,63,94,.25);}
+.badge-s2{font-family:'Space Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(167,139,250,.12);color:var(--accent2);border:1px solid rgba(167,139,250,.25);}
+
+/* Def blocks */
+.def-block{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:14px 18px;margin:14px 0;}
+.def-block.green{border-left-color:var(--accent3);}
+.def-block.blue{border-left-color:var(--c-color);}
+.def-block.purple{border-left-color:var(--accent2);}
+.def-block.warn{border-left-color:var(--warn);}
+.def-block.ocaml{border-left-color:var(--ocaml-color);}
+.def-label{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;}
+.def-block.green .def-label{color:var(--accent3);}
+.def-block.blue .def-label{color:var(--c-color);}
+.def-block.purple .def-label{color:var(--accent2);}
+.def-block.warn .def-label{color:var(--warn);}
+.def-block.ocaml .def-label{color:var(--ocaml-color);}
+.def-text{font-size:.9rem;color:var(--text-dim);line-height:1.6;}
+.def-text code{font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-size:.82rem;color:var(--text);}
+
+/* ─── STRUCTURE VISUALIZER ─── */
+.viz-container {
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;
+}
+.viz-tabs {display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.viz-tab {font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.07em;padding:7px 16px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s;}
+.viz-tab.active {border-color:var(--accent);color:var(--accent);background:rgba(244,63,94,.1);}
+.viz-tab:hover:not(.active){border-color:var(--text-muted);color:var(--text);}
+
+.viz-panel {display:none;}
+.viz-panel.active {display:block;}
+
+/* Node display */
+.nodes-row {
+  display:flex;align-items:center;gap:0;min-height:72px;overflow-x:auto;
+  padding:12px 0;
+}
+.node-cell {
+  display:flex;flex-direction:column;align-items:center;
+  animation:nodeIn .25s ease;
+}
+@keyframes nodeIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+.node-box {
+  min-width:52px;height:44px;border:2px solid;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:.9rem;font-weight:600;
+  transition:all .2s;position:relative;
+}
+.node-box.array-node{border-color:var(--c-color);color:var(--c-color);background:rgba(96,165,250,.08);}
+.node-box.linked-node{border-color:var(--accent);color:var(--accent);background:rgba(244,63,94,.08);}
+.node-box.stack-top{border-color:var(--warn);color:var(--warn);background:rgba(251,191,36,.12);box-shadow:0 0 12px rgba(251,191,36,.2);}
+.node-box.head-node{border-color:var(--accent3);color:var(--accent3);background:rgba(52,211,153,.1);box-shadow:0 0 10px rgba(52,211,153,.15);}
+.node-box.tail-node{border-color:var(--accent2);color:var(--accent2);background:rgba(167,139,250,.1);}
+.node-box.hash-node{border-color:var(--accent2);color:var(--accent2);background:rgba(167,139,250,.08);}
+.node-box.empty-bucket{border-color:var(--border);color:var(--text-muted);background:transparent;border-style:dashed;}
+
+.node-idx {font-family:'Space Mono',monospace;font-size:.65rem;color:var(--text-muted);margin-top:4px;}
+.node-label {font-family:'Space Mono',monospace;font-size:.65rem;margin-top:3px;}
+.node-label.tete{color:var(--accent3);}
+.node-label.queue{color:var(--accent2);}
+.node-label.sommet{color:var(--warn);}
+
+.arrow {
+  width:28px;height:44px;display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);font-size:1rem;flex-shrink:0;
+}
+.arrow.ptr {color:var(--accent);font-size:.85rem;}
+.null-box {
+  width:36px;height:44px;border:1.5px dashed var(--border);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-size:.6rem;color:var(--text-muted);
+}
+
+/* Linked node with pointer field */
+.linked-cell {
+  display:flex;border:2px solid var(--accent);border-radius:8px;overflow:hidden;
+  background:rgba(244,63,94,.06);animation:nodeIn .25s ease;
+}
+.linked-val{min-width:40px;height:44px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--accent);border-right:1px solid rgba(244,63,94,.3);}
+.linked-ptr{min-width:32px;height:44px;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:.65rem;color:var(--text-muted);}
+
+/* Hash table grid */
+.hash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin:12px 0;}
+.hash-slot{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:.78rem;transition:all .2s;}
+.hash-slot.filled{border-color:var(--accent2);background:rgba(167,139,250,.08);}
+.hash-slot .h-idx{font-family:'Space Mono',monospace;font-size:.62rem;color:var(--text-muted);display:block;margin-bottom:3px;}
+.hash-slot .h-key{color:var(--accent2);font-size:.78rem;}
+.hash-slot .h-val{color:var(--text-dim);font-size:.72rem;}
+.hash-slot .h-empty{color:var(--border);font-size:.7rem;}
+.hash-collision{border-color:var(--warn)!important;background:rgba(251,191,36,.07)!important;}
+.hash-collision .h-key{color:var(--warn)!important;}
+
+/* Viz controls */
+.viz-controls{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center;}
+.viz-input{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:6px 10px;width:70px;outline:none;transition:border-color .15s;}
+.viz-input:focus{border-color:var(--accent);}
+.viz-input-str{width:110px;}
+.btn-viz{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.06em;padding:7px 14px;border-radius:6px;border:1px solid;background:transparent;cursor:pointer;transition:all .15s;}
+.btn-push{color:var(--accent3);border-color:rgba(52,211,153,.3);}
+.btn-push:hover{background:rgba(52,211,153,.1);}
+.btn-pop{color:var(--accent);border-color:rgba(244,63,94,.3);}
+.btn-pop:hover{background:rgba(244,63,94,.1);}
+.btn-enq{color:var(--accent3);border-color:rgba(52,211,153,.3);}
+.btn-enq:hover{background:rgba(52,211,153,.1);}
+.btn-deq{color:var(--accent2);border-color:rgba(167,139,250,.3);}
+.btn-deq:hover{background:rgba(167,139,250,.1);}
+.btn-reset{color:var(--text-muted);border-color:var(--border);}
+.btn-reset:hover{color:var(--text);border-color:var(--text-muted);}
+.btn-insert{color:var(--accent2);border-color:rgba(167,139,250,.3);}
+.btn-insert:hover{background:rgba(167,139,250,.1);}
+.btn-find{color:var(--warn);border-color:rgba(251,191,36,.3);}
+.btn-find:hover{background:rgba(251,191,36,.1);}
+
+.viz-log{font-family:'JetBrains Mono',monospace;font-size:.75rem;margin-top:10px;min-height:18px;transition:color .2s;}
+.viz-log.ok{color:var(--accent3);}
+.viz-log.err{color:var(--accent);}
+.viz-log.info{color:var(--accent2);}
+
+/* Complexity table */
+.cplx-table{width:100%;border-collapse:collapse;font-size:.85rem;margin:18px 0;}
+.cplx-table th{background:var(--surface2);border:1px solid var(--border);padding:9px 14px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;color:var(--text-dim);text-transform:uppercase;}
+.cplx-table td{border:1px solid var(--border);padding:10px 14px;color:var(--text-dim);text-align:center;vertical-align:middle;}
+.cplx-table td:first-child{text-align:left;color:var(--text);font-weight:600;}
+.cplx-table tr:hover td{background:rgba(244,63,94,.03);}
+.o1{color:var(--accent3);font-family:'JetBrains Mono',monospace;font-weight:600;}
+.on{color:var(--warn);font-family:'JetBrains Mono',monospace;}
+.olog{color:var(--c-color);font-family:'JetBrains Mono',monospace;}
+.o1a{color:var(--accent3);font-family:'JetBrains Mono',monospace;font-size:.8rem;} /* O(1) amorti */
+
+/* Code */
+.code-tabs{display:flex;gap:4px;margin-bottom:-1px;padding-top:20px;}
+.code-tab{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;padding:7px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s;}
+.code-tab.active-c{color:var(--c-color);border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.08);}
+.code-tab.active-ocaml{color:var(--ocaml-color);border-color:rgba(251,146,60,.4);background:rgba(251,146,60,.08);}
+.code-panel{display:none;}
+.code-panel.active{display:block;}
+.active-c-panel{border:1px solid rgba(96,165,250,.3);border-radius:0 8px 8px 8px;}
+.active-ocaml-panel{border:1px solid rgba(251,146,60,.3);border-radius:8px;}
+.code-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2);flex-wrap:wrap;}
+.lang-badge{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:4px;}
+.lang-c{color:var(--c-color);background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.25);}
+.lang-ocaml{color:var(--ocaml-color);background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.25);}
+.toolbar-spacer{flex:1;}
+.btn{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.06em;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s;}
+.btn:hover{color:var(--text);border-color:var(--accent);}
+.btn-run:hover{color:var(--accent3);border-color:var(--accent3);background:rgba(52,211,153,.07);}
+.btn-dl:hover{color:var(--c-color);border-color:var(--c-color);}
+.btn-reset2:hover{color:var(--accent);border-color:var(--accent);}
+.code-editor{display:block;width:100%;min-height:250px;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.65;padding:18px 20px;border:none;outline:none;resize:vertical;tab-size:2;}
+.code-output{background:#050408;border-top:1px solid var(--border);max-height:0;overflow:hidden;transition:max-height .3s ease;}
+.code-output.visible{max-height:200px;}
+.output-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);padding:8px 20px 4px;border-bottom:1px solid rgba(255,255,255,.05);}
+.output-content{padding:10px 20px 14px;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--accent3);line-height:1.6;}
+
+/* Serialization box */
+.serial-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0;}
+.serial-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.serial-card h4{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;}
+.serial-card.struct h4{color:var(--accent3);}
+.serial-card.json h4{color:var(--accent2);}
+.serial-card.xml h4{color:var(--warn);}
+.serial-card.csv h4{color:var(--c-color);}
+.serial-pre{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--text-dim);line-height:1.7;white-space:pre;}
+.serial-pre .key{color:var(--accent2);}
+.serial-pre .val{color:var(--accent3);}
+.serial-pre .tag{color:var(--warn);}
+.serial-pre .hdr{color:var(--c-color);}
+.serial-pre .cmt{color:var(--text-muted);}
+
+/* Quiz */
+.timer-bar{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:16px 0 20px;flex-wrap:wrap;gap:12px;}
+.timer-digits{font-family:'Space Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--accent);letter-spacing:.08em;min-width:70px;}
+.timer-digits.hidden-timer{filter:blur(6px);user-select:none;}
+.timer-controls{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-timer{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.07em;padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all .15s;}
+.btn-timer:hover{border-color:var(--accent);color:var(--accent);}
+.btn-timer.paused{border-color:var(--warn);color:var(--warn);}
+.quiz-controls-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.quiz-meta{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--text-muted);}
+.btn-new-quiz{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.07em;padding:9px 18px;border-radius:8px;border:1px solid var(--accent);background:rgba(244,63,94,.08);color:var(--accent);cursor:pointer;transition:all .15s;}
+.btn-new-quiz:hover{background:rgba(244,63,94,.18);transform:translateY(-1px);}
+.quiz-container{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:12px;}
+.quiz-title{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+.quiz-question{font-weight:600;margin-bottom:14px;line-height:1.5;}
+.quiz-question code{font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.09);padding:2px 6px;border-radius:4px;font-size:.85em;}
+.quiz-options{display:flex;flex-direction:column;gap:8px;}
+.quiz-option{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:all .15s;font-size:.9rem;color:var(--text-dim);line-height:1.45;}
+.quiz-option:hover:not(.answered){border-color:var(--accent);color:var(--text);background:rgba(244,63,94,.06);}
+.quiz-indicator{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;}
+.quiz-option.correct{border-color:var(--accent3);background:rgba(52,211,153,.08);color:var(--text);}
+.quiz-option.correct .quiz-indicator{border-color:var(--accent3);color:var(--accent3);}
+.quiz-option.wrong{border-color:var(--accent);background:rgba(244,63,94,.06);}
+.quiz-option.wrong .quiz-indicator{border-color:var(--accent);color:var(--accent);}
+.quiz-feedback{font-size:.85rem;margin-top:12px;padding:8px 12px;border-radius:6px;background:rgba(255,255,255,.04);display:none;line-height:1.5;}
+.quiz-feedback.visible{display:block;}
+.score-panel{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:32px;text-align:center;margin-top:24px;}
+.score-label{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;}
+.score-value{font-size:3rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.score-time{font-family:'Space Mono',monospace;font-size:.85rem;color:var(--text-muted);margin-top:8px;}
+
+/* Contact */
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:8px;}
+.contact-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;transition:all .2s;}
+.contact-card:hover{border-color:rgba(244,63,94,.35);transform:translateY(-2px);}
+.contact-icon{font-size:1.8rem;}
+.contact-title{font-weight:700;font-size:.95rem;}
+.contact-desc{font-size:.78rem;color:var(--text-muted);line-height:1.5;}
+.qr-canvas{border-radius:8px;background:#fff;padding:6px;width:148px;height:148px;}
+.contact-link{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--accent);text-decoration:none;border:1px solid rgba(244,63,94,.3);padding:5px 12px;border-radius:6px;transition:all .15s;}
+.contact-link:hover{background:rgba(244,63,94,.1);}
+
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:640px){
+  .serial-grid{grid-template-columns:1fr;}
+  .contact-grid{grid-template-columns:1fr 1fr;}
+  .nodes-row{gap:0;}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<header>
+  <div class="breadcrumb">
+    MP2I / MPI — Informatique
+    <span>›</span>
+    <a href="mp2i_types_abstraction.html">3. Structures de données</a>
+    <span>›</span>
+    <span>3.2 Structures séquentielles</span>
+  </div>
+  <h1>Structures de données<br><em>Séquentielles</em></h1>
+  <p class="subtitle">Listes, piles, files, tables de hachage et sérialisation — avec des visualiseurs interactifs pour comprendre le coût réel de chaque opération.</p>
+  <div class="tag-row">
+    <span class="tag tag-s1">S1</span>
+    <span class="tag tag-s2">S2</span>
+    <span class="tag tag-lang">C99</span>
+    <span class="tag tag-lang2">OCaml</span>
+  </div>
+</header>
+
+<!-- PROGRESS -->
+<div class="progress-bar">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-info" id="progressText">0 / 6 vus</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     01 — PROGRAMME OFFICIEL
+══════════════════════════════════════ -->
+<div class="section-card" id="card1">
+  <div class="section-header" onclick="toggleCard('card1')">
+    <div class="section-number">01</div>
+    <div class="section-title">Notions du programme officiel</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+    <p style="margin-top:14px;">Extrait exact du <a href="https://prepas.org/ups.php?document=73" target="_blank" rel="noopener noreferrer">BO 2021</a> — section <strong>3.2 Structures de données séquentielles</strong>.</p>
+    <table class="prog-table">
+      <thead><tr><th>Notion</th><th>Commentaires officiels</th><th>Période</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Structure de <strong>liste</strong> — implémentation par un tableau, par des maillons chaînés</td>
+          <td>On insiste sur le <strong>coût des opérations selon le choix de l'implémentation</strong>. Pour l'implémentation par un tableau, on se fixe une taille maximale. On peut évoquer le problème du redimensionnement.</td>
+          <td><span class="badge-s1">S1</span></td>
+        </tr>
+        <tr>
+          <td>Structure de <strong>pile</strong> — implémentation par un tableau, par des maillons chaînés</td>
+          <td rowspan="2">Mêmes remarques que pour la liste. L'accent est mis sur la comparaison des deux implémentations.</td>
+          <td><span class="badge-s1">S1</span></td>
+        </tr>
+        <tr>
+          <td>Structure de <strong>file</strong> — implémentation par un tableau, par des maillons chaînés</td>
+          <td><span class="badge-s1">S1</span></td>
+        </tr>
+        <tr>
+          <td>Structure de <strong>tableau associatif</strong> implémentée par une table de hachage</td>
+          <td>La construction d'une fonction de hachage et les méthodes de gestion des collisions éventuelles <strong>ne sont pas des exigibles</strong> du programme.</td>
+          <td><span class="badge-s1">S1</span></td>
+        </tr>
+        <tr>
+          <td><strong>Sérialisation</strong></td>
+          <td>On présente un exemple de sérialisation d'une structure <strong>hiérarchique</strong> et d'une structure <strong>relationnelle</strong>.</td>
+          <td><span class="badge-s2">S2</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="def-block warn" style="margin-top:18px;">
+      <div class="def-label">Point clé du programme</div>
+      <div class="def-text">Le BO insiste explicitement sur la <strong>comparaison des coûts</strong> selon l'implémentation choisie (tableau vs maillons chaînés). C'est un point central des examens.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     02 — VISUALISEURS INTERACTIFS
+══════════════════════════════════════ -->
+<div class="section-card" id="card2">
+  <div class="section-header" onclick="toggleCard('card2')">
+    <div class="section-number">02</div>
+    <div class="section-title">Visualiseurs interactifs des structures</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+    <p style="margin-top:14px;">Manipulez chaque structure en temps réel. Observez les maillons se créer et disparaître.</p>
+
+    <div class="viz-container">
+      <div class="viz-tabs">
+        <button class="viz-tab active" onclick="switchViz('pile')">Pile (LIFO)</button>
+        <button class="viz-tab" onclick="switchViz('file')">File (FIFO)</button>
+        <button class="viz-tab" onclick="switchViz('liste')">Liste chaînée</button>
+        <button class="viz-tab" onclick="switchViz('hash')">Table de hachage</button>
+      </div>
+
+      <!-- PILE -->
+      <div class="viz-panel active" id="viz-pile">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div>
+            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-color);margin-bottom:8px;">Tableau (taille max = 6)</div>
+            <div id="pile-array-nodes" class="nodes-row" style="flex-direction:column-reverse;align-items:flex-start;gap:4px;min-height:280px;overflow-y:auto;"></div>
+          </div>
+          <div>
+            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;">Maillons chaînés</div>
+            <div id="pile-linked-nodes" class="nodes-row" style="flex-direction:column;align-items:flex-start;gap:4px;min-height:280px;"></div>
+          </div>
+        </div>
+        <div class="viz-controls">
+          <input class="viz-input" type="number" id="pile-val" value="42" min="-99" max="99">
+          <button class="btn-viz btn-push" onclick="pilePush()">▲ Empiler</button>
+          <button class="btn-viz btn-pop" onclick="pilePop()">▼ Dépiler</button>
+          <button class="btn-viz btn-reset" onclick="pileReset()">↺ Reset</button>
+        </div>
+        <div class="viz-log" id="pile-log"></div>
+      </div>
+
+      <!-- FILE -->
+      <div class="viz-panel" id="viz-file">
+        <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;">Tête → … → Queue (FIFO — premier entré, premier sorti)</div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--c-color);margin-bottom:6px;">Maillons chaînés</div>
+        <div id="file-nodes" class="nodes-row" style="flex-wrap:wrap;gap:2px;min-height:60px;"></div>
+        <div class="viz-controls">
+          <input class="viz-input" type="number" id="file-val" value="7" min="-99" max="99">
+          <button class="btn-viz btn-enq" onclick="fileEnqueue()">→ Enfiler</button>
+          <button class="btn-viz btn-deq" onclick="fileDequeue()">← Défiler</button>
+          <button class="btn-viz btn-reset" onclick="fileReset()">↺ Reset</button>
+        </div>
+        <div class="viz-log" id="file-log"></div>
+      </div>
+
+      <!-- LISTE CHAÎNÉE -->
+      <div class="viz-panel" id="viz-liste">
+        <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;">Liste chaînée — insertion en tête O(1), en queue O(n)</div>
+        <div id="liste-nodes" class="nodes-row" style="flex-wrap:nowrap;overflow-x:auto;min-height:72px;"></div>
+        <div class="viz-controls">
+          <input class="viz-input" type="number" id="liste-val" value="5" min="-99" max="99">
+          <button class="btn-viz btn-push" onclick="listeInsertHead()">↤ Insérer tête</button>
+          <button class="btn-viz btn-enq" onclick="listeInsertTail()">→ Insérer queue</button>
+          <button class="btn-viz btn-pop" onclick="listeDeleteHead()">✕ Suppr. tête</button>
+          <button class="btn-viz btn-reset" onclick="listeReset()">↺ Reset</button>
+        </div>
+        <div class="viz-log" id="liste-log"></div>
+      </div>
+
+      <!-- TABLE DE HACHAGE -->
+      <div class="viz-panel" id="viz-hash">
+        <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Table de hachage (taille=8) — h(clé) = longueur(clé) mod 8</div>
+        <div id="hash-slots" class="hash-grid"></div>
+        <div class="viz-controls">
+          <input class="viz-input viz-input-str" type="text" id="hash-key" value="chat" maxlength="10" placeholder="clé">
+          <input class="viz-input" type="number" id="hash-val" value="42" min="-99" max="99" placeholder="val">
+          <button class="btn-viz btn-insert" onclick="hashInsert()">+ Insérer</button>
+          <button class="btn-viz btn-find" onclick="hashFind()">? Chercher</button>
+          <button class="btn-viz btn-reset" onclick="hashReset()">↺ Reset</button>
+        </div>
+        <div class="viz-log" id="hash-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     03 — COURS : COMPLEXITÉS
+══════════════════════════════════════ -->
+<div class="section-card" id="card3">
+  <div class="section-header" onclick="toggleCard('card3')">
+    <div class="section-number">03</div>
+    <div class="section-title">Cours — Complexités et choix d'implémentation</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+
+    <h2>3.1 — Liste</h2>
+    <p>Une liste est une suite d'éléments ordonnés avec insertion et suppression en position quelconque.</p>
+
+    <table class="cplx-table">
+      <thead><tr><th>Opération</th><th>Tableau (taille max fixée)</th><th>Maillons chaînés</th></tr></thead>
+      <tbody>
+        <tr><td>Accès indice i</td><td class="o1">O(1)</td><td class="on">O(n)</td></tr>
+        <tr><td>Insertion en tête</td><td class="on">O(n) — décalage</td><td class="o1">O(1)</td></tr>
+        <tr><td>Insertion en queue</td><td class="o1">O(1) amorti*</td><td class="on">O(n) sans pointeur queue / O(1) avec</td></tr>
+        <tr><td>Insertion en position i</td><td class="on">O(n) — décalage</td><td class="on">O(n) — parcours jusqu'à i</td></tr>
+        <tr><td>Suppression tête</td><td class="on">O(n) — décalage</td><td class="o1">O(1)</td></tr>
+        <tr><td>Suppression position i</td><td class="on">O(n)</td><td class="on">O(n)</td></tr>
+        <tr><td>Espace mémoire</td><td class="o1">Fixe (gaspillage possible)</td><td class="on">n × (valeur + pointeur)</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:.8rem;color:var(--text-muted);">* Redimensionnement doublement → O(1) amorti, non exigible au programme.</p>
+
+    <h2>3.2 — Pile (LIFO)</h2>
+    <p>Structure <strong>LIFO</strong> (Last In, First Out) — seul le sommet est accessible.</p>
+
+    <div class="def-block green">
+      <div class="def-label">Interface de la pile</div>
+      <div class="def-text">
+        <code>créer()</code> — constructeur · <code>empiler(x)</code> — transformateur · <code>dépiler()</code> — transformateur ·
+        <code>sommet()</code> — accesseur · <code>estVide()</code> — accesseur
+      </div>
+    </div>
+
+    <table class="cplx-table">
+      <thead><tr><th>Opération</th><th>Tableau</th><th>Maillons chaînés</th><th>Remarque</th></tr></thead>
+      <tbody>
+        <tr><td>empiler / dépiler</td><td class="o1">O(1)</td><td class="o1">O(1)</td><td style="text-align:left;color:var(--text-muted);font-size:.82rem;">Les deux sont O(1) — le tableau est souvent plus rapide en pratique (cache)</td></tr>
+        <tr><td>sommet</td><td class="o1">O(1)</td><td class="o1">O(1)</td><td></td></tr>
+        <tr><td>Mémoire</td><td style="color:var(--text-dim);font-family:'JetBrains Mono',monospace;">Fixe (N max)</td><td style="color:var(--text-dim);font-family:'JetBrains Mono',monospace;">Dynamique</td><td style="text-align:left;color:var(--text-muted);font-size:.82rem;">Tableau : débordement si plein</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.3 — File (FIFO)</h2>
+    <p>Structure <strong>FIFO</strong> (First In, First Out) — on enfile à la queue, on défile à la tête.</p>
+
+    <div class="def-block blue">
+      <div class="def-label">Tableau circulaire</div>
+      <div class="def-text">
+        Implémentation tableau efficace : on utilise deux indices <code>tête</code> et <code>taille</code>. L'indice de queue est <code>(tête + taille) % capacité</code>. Cela évite les décalages et donne <strong>O(1)</strong> pour enfiler et défiler.
+      </div>
+    </div>
+
+    <table class="cplx-table">
+      <thead><tr><th>Opération</th><th>Tableau circulaire</th><th>Maillons chaînés</th></tr></thead>
+      <tbody>
+        <tr><td>enfiler</td><td class="o1">O(1)</td><td class="o1">O(1) avec pointeur queue</td></tr>
+        <tr><td>défiler</td><td class="o1">O(1)</td><td class="o1">O(1)</td></tr>
+        <tr><td>tête</td><td class="o1">O(1)</td><td class="o1">O(1)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.4 — Table de hachage</h2>
+    <p>Un <strong>tableau associatif</strong> associe des <em>clés</em> à des <em>valeurs</em>. Une table de hachage l'implémente en O(1) amorti grâce à une <strong>fonction de hachage</strong> qui convertit la clé en indice.</p>
+
+    <div class="def-block purple">
+      <div class="def-label">Principe</div>
+      <div class="def-text">
+        <strong>h(clé)</strong> → indice dans le tableau. Si deux clés donnent le même indice : <strong>collision</strong>. 
+        La gestion des collisions (chaînage, adressage ouvert…) est <strong>hors programme</strong>. On retient que les collisions existent et dégradent les performances dans le pire cas.
+      </div>
+    </div>
+
+    <table class="cplx-table">
+      <thead><tr><th>Opération</th><th>Cas moyen</th><th>Pire cas (beaucoup de collisions)</th></tr></thead>
+      <tbody>
+        <tr><td>Insertion</td><td class="o1a">O(1) amorti</td><td class="on">O(n)</td></tr>
+        <tr><td>Recherche</td><td class="o1a">O(1) amorti</td><td class="on">O(n)</td></tr>
+        <tr><td>Suppression</td><td class="o1a">O(1) amorti</td><td class="on">O(n)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.5 — Sérialisation (S2)</h2>
+    <p>La <strong>sérialisation</strong> convertit une structure de données en une représentation linéaire (texte ou binaire) pour la stocker ou la transmettre. La <strong>désérialisation</strong> effectue l'opération inverse.</p>
+
+    <div class="serial-grid">
+      <div class="serial-card struct">
+        <h4>Structure source (arbre)</h4>
+        <div class="serial-pre">Organisation :
+  Informatique
+  ├── Algorithmique
+  │   ├── Tri fusion
+  │   └── Graphes
+  └── Prog. fonct.
+      └── OCaml</div>
+      </div>
+      <div class="serial-card json">
+        <h4>JSON (hiérarchique)</h4>
+        <div class="serial-pre">{
+  <span class="key">"nom"</span>: <span class="val">"Informatique"</span>,
+  <span class="key">"enfants"</span>: [
+    { <span class="key">"nom"</span>: <span class="val">"Algorithmique"</span>,
+      <span class="key">"enfants"</span>: [
+        { <span class="key">"nom"</span>: <span class="val">"Tri fusion"</span> },
+        { <span class="key">"nom"</span>: <span class="val">"Graphes"</span> }
+      ]},
+    { <span class="key">"nom"</span>: <span class="val">"Prog. fonct."</span> }
+  ]
+}</div>
+      </div>
+      <div class="serial-card xml">
+        <h4>XML (hiérarchique)</h4>
+        <div class="serial-pre"><span class="tag">&lt;noeud nom=</span><span class="val">"Informatique"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;noeud nom=</span><span class="val">"Algorithmique"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;noeud nom=</span><span class="val">"Tri fusion"</span><span class="tag">/&gt;</span>
+    <span class="tag">&lt;noeud nom=</span><span class="val">"Graphes"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;/noeud&gt;</span>
+  <span class="tag">&lt;noeud nom=</span><span class="val">"Prog. fonct."</span><span class="tag">/&gt;</span>
+<span class="tag">&lt;/noeud&gt;</span></div>
+      </div>
+      <div class="serial-card csv">
+        <h4>CSV (relationnel)</h4>
+        <div class="serial-pre"><span class="cmt"># Table étudiant-cours</span>
+<span class="hdr">id,nom,cours_id</span>
+<span class="val">1,Alice,101</span>
+<span class="val">2,Bob,102</span>
+<span class="val">3,Alice,102</span>
+
+<span class="hdr">id,titre</span>
+<span class="val">101,Algorithmique</span>
+<span class="val">102,OCaml</span></div>
+      </div>
+    </div>
+
+    <div class="def-block">
+      <div class="def-label">Formats courants</div>
+      <div class="def-text">
+        <strong>JSON / XML / YAML</strong> — sérialisation hiérarchique (arbres) · <strong>CSV</strong> — sérialisation relationnelle (tables) · <strong>Binaire</strong> — compact mais non lisible par l'humain · <strong>Protobuf / MessagePack</strong> — binaire efficace.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     04 — EXEMPLES DE CODE
+══════════════════════════════════════ -->
+<div class="section-card" id="card4">
+  <div class="section-header" onclick="toggleCard('card4')">
+    <div class="section-number">04</div>
+    <div class="section-title">Exemples de code en C et OCaml</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+    <p style="margin-top:14px;">Implémentations des structures du programme avec leurs deux variantes (tableau et maillons).</p>
+
+    <!-- Ex 1 : Pile -->
+    <h3>① Pile — tableau vs maillons chaînés</h3>
+    <div id="ex1-tabs" class="code-tabs">
+      <button class="code-tab active-c" onclick="switchTab('ex1','c',this)">C — tableau</button>
+      <button class="code-tab" onclick="switchTab('ex1','ocaml',this)">OCaml — liste immuable</button>
+    </div>
+    <div id="ex1-c" class="code-panel active active-c-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-c">C99</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex1-c')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex1-c','pile_tableau.c')">↓ .c</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex1-c')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex1-c-editor" spellcheck="false">#include <stdio.h>
+#include <assert.h>
+#include <stdbool.h>
+
+/* ── Pile par tableau (LIFO) ──
+ * Avantage  : accès O(1), cache-friendly, pas d'allocation dynamique
+ * Inconvénient : taille maximale bornée, débordement possible
+ *
+ * Invariant : 0 <= sommet <= CAPACITE
+ *             Les éléments valides sont data[0..sommet-1]
+ */
+#define CAPACITE 8
+
+typedef struct { int data[CAPACITE]; int sommet; } Pile;
+
+/* Constructeur */
+void pile_creer(Pile *p) { assert(p); p->sommet = 0; }
+
+/* Accesseurs */
+bool pile_vide(const Pile *p)   { return p->sommet == 0; }
+bool pile_pleine(const Pile *p) { return p->sommet == CAPACITE; }
+int  pile_sommet(const Pile *p) { assert(!pile_vide(p)); return p->data[p->sommet-1]; }
+
+/* Transformateurs — O(1) */
+void pile_empiler(Pile *p, int x) {
+    assert(!pile_pleine(p));   /* précondition : pile non pleine */
+    p->data[p->sommet++] = x;
+}
+int pile_depiler(Pile *p) {
+    assert(!pile_vide(p));
+    return p->data[--p->sommet];
+}
+
+/* ── Pile par maillons chaînés ──
+ * Avantage  : taille dynamique, pas de limite
+ * Inconvénient : malloc/free par élément, moins cache-friendly
+ */
+typedef struct Maillon { int val; struct Maillon *suiv; } Maillon;
+typedef Maillon *PileL;   /* la tête de liste = sommet de pile */
+
+PileL pile_creer_l(void)          { return NULL; }
+bool  pile_vide_l(PileL p)        { return p == NULL; }
+int   pile_sommet_l(PileL p)      { assert(p != NULL); return p->val; }
+
+PileL pile_empiler_l(PileL p, int x) {
+    /* O(1) : simple ajout en tête de liste */
+    Maillon *m = malloc(sizeof(Maillon));
+    assert(m != NULL);
+    m->val = x; m->suiv = p;
+    return m;
+}
+PileL pile_depiler_l(PileL p, int *val) {
+    assert(!pile_vide_l(p));
+    *val = p->val;
+    Maillon *ancien = p;
+    p = p->suiv;
+    free(ancien);   /* libération impérative */
+    return p;
+}
+
+int main(void) {
+    /* Test pile tableau */
+    Pile pt; pile_creer(&pt);
+    pile_empiler(&pt, 10); pile_empiler(&pt, 20); pile_empiler(&pt, 30);
+    printf("[Tableau] Sommet : %d\n", pile_sommet(&pt));
+    printf("[Tableau] Dépile : %d, %d\n", pile_depiler(&pt), pile_depiler(&pt));
+
+    /* Test pile maillons */
+    PileL pl = pile_creer_l();
+    pl = pile_empiler_l(pl, 10);
+    pl = pile_empiler_l(pl, 20);
+    pl = pile_empiler_l(pl, 30);
+    printf("[Maillons] Sommet : %d\n", pile_sommet_l(pl));
+    int v;
+    pl = pile_depiler_l(pl, &v); printf("[Maillons] Dépile : %d\n", v);
+    pl = pile_depiler_l(pl, &v); printf("[Maillons] Dépile : %d\n", v);
+    /* libérer le reste */
+    while (!pile_vide_l(pl)) pl = pile_depiler_l(pl, &v);
+    return 0;
+}</textarea>
+      <div class="code-output" id="ex1-c-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+    <div id="ex1-ocaml" class="code-panel active-ocaml-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-ocaml">OCaml</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex1-ocaml')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex1-ocaml','pile.ml')">↓ .ml</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex1-ocaml')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex1-ocaml-editor" spellcheck="false">(* Pile fonctionnelle en OCaml — la liste immuable EST la pile
+ *
+ * En OCaml, 'a list est naturellement une pile :
+ *   - la tête = sommet
+ *   - x :: pile  = empiler x
+ *   - List.tl pile = dépiler
+ *
+ * Avantage : partage de structure, pas d'effet de bord,
+ *            correction garantie par le typage fort.
+ * "Inconvénient" : chaque empilage alloue un nouveau maillon
+ *   (mais le GC gère la mémoire automatiquement)
+ *)
+
+(* Interface — alias pour la clarté *)
+type 'a pile = 'a list
+
+let creer ()          : 'a pile = []
+let est_vide (p:'a pile)        = p = []
+let sommet (p:'a pile) = match p with
+  | []    -> failwith "pile vide"
+  | x :: _ -> x
+
+(* empiler retourne une NOUVELLE pile — la pile d'origine est inchangée *)
+let empiler (x:'a) (p:'a pile) : 'a pile = x :: p
+
+let depiler (p:'a pile) : 'a * 'a pile = match p with
+  | []     -> failwith "pile vide"
+  | x :: r -> (x, r)
+
+let () =
+  let p0 = creer () in
+  let p1 = empiler 10 p0 in
+  let p2 = empiler 20 p1 in
+  let p3 = empiler 30 p2 in
+  Printf.printf "Sommet : %d\n" (sommet p3);
+  let (v, p4) = depiler p3 in Printf.printf "Dépile : %d\n" v;
+  let (v, p5) = depiler p4 in Printf.printf "Dépile : %d\n" v;
+  Printf.printf "p1 toujours intact : sommet = %d\n" (sommet p1);
+  ignore p5</textarea>
+      <div class="code-output" id="ex1-ocaml-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+
+    <!-- Ex 2 : Table de hachage -->
+    <h3 style="margin-top:28px;">② Table de hachage simple en C</h3>
+    <div id="ex2-tabs" class="code-tabs">
+      <button class="code-tab active-c" onclick="switchTab('ex2','c',this)">C — chaînage des collisions</button>
+      <button class="code-tab" onclick="switchTab('ex2','ocaml',this)">OCaml — Hashtbl stdlib</button>
+    </div>
+    <div id="ex2-c" class="code-panel active active-c-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-c">C99</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex2-c')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex2-c','hash.c')">↓ .c</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex2-c')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex2-c-editor" spellcheck="false">#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <assert.h>
+
+/* ── Table de hachage avec chaînage des collisions ──
+ *
+ * Principe : h(clé) = somme des codes ASCII modulo TAILLE
+ * Les collisions sont gérées par une liste chaînée par case.
+ *
+ * Complexité :
+ *   - Insertion, recherche : O(1) en moyenne, O(n) au pire
+ *   - La gestion des collisions est présentée ici à titre illustratif
+ *     (hors programme) ; seule la notion de collision est exigible.
+ */
+
+#define TAILLE 8
+
+typedef struct Entree { char *cle; int val; struct Entree *suiv; } Entree;
+typedef struct { Entree *cases[TAILLE]; } TableHachage;
+
+/* Fonction de hachage : somme des octets mod TAILLE
+ * Note : une bonne fonction de hachage distribue uniformément —
+ * hors programme mais importante en pratique */
+int hacher(const char *cle) {
+    int h = 0;
+    while (*cle) h = (h + (unsigned char)*cle++) % TAILLE;
+    return h;
+}
+
+void th_creer(TableHachage *t) {
+    for (int i = 0; i < TAILLE; i++) t->cases[i] = NULL;
+}
+
+/* O(1) en moyenne — O(k) au pire si toutes les clés hachent au même indice */
+void th_inserer(TableHachage *t, const char *cle, int val) {
+    int h = hacher(cle);
+    /* Mise à jour si la clé existe déjà */
+    for (Entree *e = t->cases[h]; e; e = e->suiv)
+        if (strcmp(e->cle, cle) == 0) { e->val = val; return; }
+    /* Sinon : ajout en tête de la liste de la case h */
+    Entree *e = malloc(sizeof(Entree));
+    assert(e != NULL);
+    e->cle = strdup(cle); e->val = val; e->suiv = t->cases[h];
+    t->cases[h] = e;
+}
+
+/* Retourne l'adresse de la valeur, ou NULL si absent */
+int *th_chercher(TableHachage *t, const char *cle) {
+    int h = hacher(cle);
+    for (Entree *e = t->cases[h]; e; e = e->suiv)
+        if (strcmp(e->cle, cle) == 0) return &e->val;
+    return NULL;
+}
+
+int main(void) {
+    TableHachage t;
+    th_creer(&t);
+
+    th_inserer(&t, "chat",   4);
+    th_inserer(&t, "chien",  2);
+    th_inserer(&t, "lapin",  7);
+    th_inserer(&t, "perroquet", 1);
+
+    int *v = th_chercher(&t, "chat");
+    printf("chat → %d\n", v ? *v : -1);
+    v = th_chercher(&t, "chien");
+    printf("chien → %d\n", v ? *v : -1);
+    v = th_chercher(&t, "koala");
+    printf("koala → %s\n", v ? "trouvé" : "absent");
+
+    /* Mise à jour */
+    th_inserer(&t, "chat", 99);
+    v = th_chercher(&t, "chat");
+    printf("chat (màj) → %d\n", v ? *v : -1);
+    return 0;
+}</textarea>
+      <div class="code-output" id="ex2-c-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+    <div id="ex2-ocaml" class="code-panel active-ocaml-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-ocaml">OCaml</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex2-ocaml')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex2-ocaml','hash.ml')">↓ .ml</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex2-ocaml')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex2-ocaml-editor" spellcheck="false">(* Table de hachage en OCaml via le module Hashtbl de la stdlib
+ *
+ * Hashtbl est une table associative générique 'a Hashtbl.t
+ * Complexité : O(1) amorti pour add, find, mem
+ *
+ * Attention : Hashtbl autorise plusieurs valeurs pour une même clé
+ * (contrairement à Python dict). find retourne la plus récente.
+ * Pour un comportement de dictionnaire classique, utiliser replace.
+ *)
+
+let () =
+  (* Création d'une table, capacité initiale 8 *)
+  let t : (string, int) Hashtbl.t = Hashtbl.create 8 in
+
+  (* Insertion *)
+  Hashtbl.replace t "chat"      4;
+  Hashtbl.replace t "chien"     2;
+  Hashtbl.replace t "lapin"     7;
+  Hashtbl.replace t "perroquet" 1;
+
+  (* Recherche — find lève Not_found si absent *)
+  (try
+    Printf.printf "chat → %d\n" (Hashtbl.find t "chat");
+    Printf.printf "chien → %d\n" (Hashtbl.find t "chien")
+  with Not_found -> Printf.printf "absent\n");
+
+  (* Test d'appartenance *)
+  Printf.printf "koala → %s\n"
+    (if Hashtbl.mem t "koala" then "présent" else "absent");
+
+  (* Mise à jour *)
+  Hashtbl.replace t "chat" 99;
+  Printf.printf "chat (màj) → %d\n" (Hashtbl.find t "chat");
+
+  (* Itération *)
+  Printf.printf "Contenu : ";
+  Hashtbl.iter (fun k v -> Printf.printf "%s:%d " k v) t;
+  Printf.printf "\nTaille : %d\n" (Hashtbl.length t)</textarea>
+      <div class="code-output" id="ex2-ocaml-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+
+    <!-- Ex 3 : Sérialisation -->
+    <h3 style="margin-top:28px;">③ Sérialisation JSON d'un arbre en OCaml</h3>
+    <div id="ex3-tabs" class="code-tabs">
+      <button class="code-tab active-ocaml" onclick="switchTab('ex3','ocaml',this)">OCaml</button>
+      <button class="code-tab" onclick="switchTab('ex3','c',this)">C — version simplifiée</button>
+    </div>
+    <div id="ex3-ocaml" class="code-panel active active-ocaml-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-ocaml">OCaml</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex3-ocaml')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex3-ocaml','serial.ml')">↓ .ml</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex3-ocaml')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex3-ocaml-editor" spellcheck="false">(* Sérialisation / désérialisation d'un arbre de répertoires en JSON
+ *
+ * On illustre la sérialisation d'une structure hiérarchique (arbre)
+ * vers une représentation textuelle (JSON).
+ *
+ * Type inductif de l'arbre :
+ *   un nœud est soit une Feuille (fichier), soit un Nœud (dossier)
+ *)
+
+type arbre =
+  | Feuille of string               (* nom du fichier *)
+  | Noeud   of string * arbre list  (* nom + enfants *)
+
+(* sérialiser : arbre -> int -> string
+ * Précondition : indent >= 0
+ * Postcondition : chaîne JSON valide représentant l'arbre *)
+let rec serialiser (a : arbre) (indent : int) : string =
+  let espace = String.make (indent * 2) ' ' in
+  match a with
+  | Feuille nom ->
+    Printf.sprintf "%s{\"type\":\"fichier\",\"nom\":\"%s\"}" espace nom
+  | Noeud (nom, enfants) ->
+    let enfants_s = List.map (fun e -> serialiser e (indent+1)) enfants in
+    let enfants_str = String.concat ",\n" enfants_s in
+    Printf.sprintf
+      "%s{\"type\":\"dossier\",\"nom\":\"%s\",\n%s  \"enfants\":[\n%s\n%s  ]}"
+      espace nom espace enfants_str espace
+
+(* Exemple d'arbre *)
+let arbre_cours =
+  Noeud ("MP2I", [
+    Noeud ("Informatique", [
+      Noeud ("Algorithmique", [
+        Feuille "tri_fusion.ml";
+        Feuille "graphes.ml"
+      ]);
+      Feuille "types.ml"
+    ]);
+    Feuille "README.md"
+  ])
+
+let () =
+  Printf.printf "=== Sérialisation JSON ===\n";
+  Printf.printf "%s\n" (serialiser arbre_cours 0)</textarea>
+      <div class="code-output" id="ex3-ocaml-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+    <div id="ex3-c" class="code-panel active-c-panel">
+      <div class="code-toolbar">
+        <span class="lang-badge lang-c">C99</span>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-run" onclick="runCode('ex3-c')">▶ Simuler</button>
+        <button class="btn btn-dl" onclick="downloadCode('ex3-c','serial.c')">↓ .c</button>
+        <button class="btn btn-reset2" onclick="resetCode('ex3-c')">↺ Reset</button>
+      </div>
+      <textarea class="code-editor" id="ex3-c-editor" spellcheck="false">#include <stdio.h>
+#include <string.h>
+
+/* Sérialisation CSV d'une structure relationnelle
+ * On illustre le cas d'une structure relationnelle (table) vers CSV.
+ *
+ * Invariant : chaque ligne a exactement NB_COLS champs
+ * Précondition : toutes les chaînes ne contiennent pas de virgules
+ */
+
+#define NB_ETUDIANTS 3
+#define NB_COURS     2
+
+typedef struct { int id; char nom[32]; int cours_id; } Etudiant;
+typedef struct { int id; char titre[32]; } Cours;
+
+void serialiser_csv_etudiants(const Etudiant *t, int n) {
+    /* En-tête CSV — convention : première ligne = noms des colonnes */
+    printf("id,nom,cours_id\n");
+    for (int i = 0; i < n; i++)
+        printf("%d,%s,%d\n", t[i].id, t[i].nom, t[i].cours_id);
+}
+
+void serialiser_csv_cours(const Cours *t, int n) {
+    printf("id,titre\n");
+    for (int i = 0; i < n; i++)
+        printf("%d,%s\n", t[i].id, t[i].titre);
+}
+
+int main(void) {
+    Etudiant etudiants[NB_ETUDIANTS] = {
+        {1, "Alice", 101},
+        {2, "Bob",   102},
+        {3, "Alice", 102}
+    };
+    Cours cours[NB_COURS] = {
+        {101, "Algorithmique"},
+        {102, "OCaml"}
+    };
+
+    printf("=== Sérialisation CSV (relationnelle) ===\n\n");
+    printf("-- Table étudiants --\n");
+    serialiser_csv_etudiants(etudiants, NB_ETUDIANTS);
+    printf("\n-- Table cours --\n");
+    serialiser_csv_cours(cours, NB_COURS);
+    return 0;
+}</textarea>
+      <div class="code-output" id="ex3-c-output">
+        <div class="output-label">sortie simulée</div><div class="output-content"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     05 — QCM
+══════════════════════════════════════ -->
+<div class="section-card" id="card5">
+  <div class="section-header" onclick="toggleCard('card5')">
+    <div class="section-number">05</div>
+    <div class="section-title">Auto-évaluation — Questions de cours</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+    <div class="timer-bar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span>⏱</span>
+        <span class="timer-digits" id="timerDigits">00:00</span>
+      </div>
+      <div class="timer-controls">
+        <button class="btn-timer" id="btnPause" onclick="timerToggle()">⏸ Pause</button>
+        <button class="btn-timer" onclick="timerReset()">↺ Reset</button>
+        <button class="btn-timer" onclick="timerToggleVisible()" id="btnVisibility">👁 Masquer</button>
+      </div>
+    </div>
+    <div class="quiz-controls-top">
+      <div class="quiz-meta" id="quizMeta">10 questions — tirage aléatoire</div>
+      <button class="btn-new-quiz" onclick="generateQuiz()">🔀 Nouveau QCM</button>
+    </div>
+    <div id="quizArea"></div>
+    <div class="score-panel" id="scorePanel" style="display:none;">
+      <div class="score-label">Score final</div>
+      <div class="score-value" id="scoreValue">—</div>
+      <div class="score-time" id="scoreTime"></div>
+      <button class="btn-new-quiz" onclick="generateQuiz()" style="margin-top:16px;">🔀 Nouveau QCM</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     06 — CONTACT
+══════════════════════════════════════ -->
+<div class="section-card" id="card6">
+  <div class="section-header" onclick="toggleCard('card6')">
+    <div class="section-number">06</div>
+    <div class="section-title">Contact &amp; Prise de rendez-vous</div>
+    <div class="section-chevron"></div>
+  </div>
+  <div class="section-body">
+    <p style="margin-top:14px;margin-bottom:24px;">Scannez le QR code correspondant ou cliquez sur le lien.</p>
+    <div class="contact-grid">
+      <div class="contact-card">
+        <div class="contact-icon">📋</div>
+        <div class="contact-title">Formulaire de retour</div>
+        <div class="contact-desc">Avis, erreur ou question.</div>
+        <img class="qr-canvas" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA%2Fviewform" alt="QR Forms" width="148" height="148" loading="lazy">
+        <a class="contact-link" href="https://docs.google.com/forms/d/e/1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA/viewform" target="_blank">Google Forms ↗</a>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">🎓</div>
+        <div class="contact-title">Élèves — 30 min</div>
+        <div class="contact-desc">Créneau individuel.</div>
+        <img class="qr-canvas" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2F30min" alt="QR Calendly" width="148" height="148" loading="lazy">
+        <a class="contact-link" href="https://calendly.com/didaskalosmanthanon/30min" target="_blank">Calendly ↗</a>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">🏫</div>
+        <div class="contact-title">Professeurs — 45 min</div>
+        <div class="contact-desc">Formation, collaboration.</div>
+        <img class="qr-canvas" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2Fappel-pro-formation-ou-collaboration-45-min" alt="QR profs" width="148" height="148" loading="lazy">
+        <a class="contact-link" href="https://calendly.com/didaskalosmanthanon/appel-pro-formation-ou-collaboration-45-min" target="_blank">Calendly ↗</a>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">👨‍👩‍👧</div>
+        <div class="contact-title">Parents — 15 min</div>
+        <div class="contact-desc">Présentation &amp; suivi.</div>
+        <img class="qr-canvas" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=000000&bgcolor=ffffff&data=https%3A%2F%2Fcalendly.com%2Fdidaskalosmanthanon%2Fpoint-parents-presentation-de-l-outil-15-min" alt="QR parents" width="148" height="148" loading="lazy">
+        <a class="contact-link" href="https://calendly.com/didaskalosmanthanon/point-parents-presentation-de-l-outil-15-min" target="_blank">Calendly ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+// ─── Utils ────────────────────────────────────────────────────────────────────
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+const escA = s => s.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+// ─── Cards ────────────────────────────────────────────────────────────────────
+let openedCards = new Set();
+function toggleCard(id) {
+  const c = document.getElementById(id);
+  const was = c.classList.contains('open');
+  c.classList.toggle('open');
+  if (!was) { openedCards.add(id); updateProgress(); }
+}
+function updateProgress() {
+  const t=6,d=openedCards.size;
+  document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';
+  document.getElementById('progressText').textContent=`${d} / ${t} vus`;
+}
+
+// ─── Code tabs ────────────────────────────────────────────────────────────────
+function switchTab(prefix,lang,btn) {
+  const cP=document.getElementById(`${prefix}-c`);
+  const oP=document.getElementById(`${prefix}-ocaml`);
+  document.getElementById(`${prefix}-tabs`).querySelectorAll('.code-tab').forEach(t=>t.className='code-tab');
+  if(lang==='c'){cP.classList.add('active');oP.classList.remove('active');btn.classList.add('active-c');}
+  else{oP.classList.add('active');cP.classList.remove('active');btn.classList.add('active-ocaml');}
+}
+const originals={};
+document.querySelectorAll('textarea.code-editor').forEach(ta=>{originals[ta.id]=ta.value;});
+function resetCode(pid){
+  const ta=document.getElementById(`${pid}-editor`);if(ta&&originals[ta.id])ta.value=originals[ta.id];
+  const o=document.getElementById(`${pid}-output`);if(o)o.classList.remove('visible');
+}
+function downloadCode(pid,fn){
+  const ta=document.getElementById(`${pid}-editor`);if(!ta)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ta.value],{type:'text/plain'}));
+  a.download=fn;a.click();URL.revokeObjectURL(a.href);
+}
+const simOut={
+  'ex1-c':    "[Tableau] Sommet : 30\n[Tableau] Dépile : 30, 20\n[Maillons] Sommet : 30\n[Maillons] Dépile : 30\n[Maillons] Dépile : 20",
+  'ex1-ocaml':"Sommet : 30\nDépile : 30\nDépile : 20\np1 toujours intact : sommet = 10",
+  'ex2-c':    "chat → 4\nchien → 2\nkoala → absent\nchat (màj) → 99",
+  'ex2-ocaml':"chat → 4\nchien → 2\nkoala → absent\nchat (màj) → 99\nContenu : perroquet:1 lapin:7 chat:99 chien:2 \nTaille : 4",
+  'ex3-ocaml':'{\"type\":\"dossier\",\"nom\":\"MP2I\",\n  \"enfants\":[\n  {\"type\":\"dossier\",\"nom\":\"Informatique\",...}\n  ...\n  ]}',
+  'ex3-c':    "=== Sérialisation CSV (relationnelle) ===\n\n-- Table étudiants --\nid,nom,cours_id\n1,Alice,101\n2,Bob,102\n3,Alice,102\n\n-- Table cours --\nid,titre\n101,Algorithmique\n102,OCaml"
+};
+function runCode(pid){
+  const o=document.getElementById(`${pid}-output`);if(!o)return;
+  o.classList.add('visible');
+  const s=simOut[pid];
+  o.querySelector('.output-content').innerHTML=s?`<div>${esc(s)}</div>`:`<div style="color:var(--warn)">⚠ Simulez localement.</div>`;
+}
+document.querySelectorAll('textarea.code-editor').forEach(ta=>{
+  ta.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2;}});
+});
+
+// ─── Viz tabs ─────────────────────────────────────────────────────────────────
+function switchViz(id) {
+  document.querySelectorAll('.viz-tab').forEach((t,i)=>{t.classList.toggle('active',['pile','file','liste','hash'][i]===id);});
+  document.querySelectorAll('.viz-panel').forEach(p=>{p.classList.remove('active');});
+  document.getElementById(`viz-${id}`).classList.add('active');
+}
+
+// ─── PILE visualizer ──────────────────────────────────────────────────────────
+let pileArr=[], pileLinked=[];
+const PILE_MAX=6;
+function pileRender(){
+  // Array version (bottom to top = left to right)
+  const arrEl=document.getElementById('pile-array-nodes');
+  arrEl.innerHTML='';
+  for(let i=0;i<PILE_MAX;i++){
+    const filled=i<pileArr.length;
+    const isTop=filled&&i===pileArr.length-1;
+    const d=document.createElement('div');
+    d.className='node-cell';
+    d.innerHTML=`<div class="node-box ${isTop?'stack-top':'array-node'}" style="${filled?'':'opacity:.3'}">${filled?pileArr[i]:'—'}</div><div class="node-idx">[${i}]${isTop?' ← sommet':''}</div>`;
+    arrEl.appendChild(d);
+  }
+  // Linked version
+  const lnkEl=document.getElementById('pile-linked-nodes');
+  lnkEl.innerHTML='';
+  if(pileLinked.length===0){lnkEl.innerHTML='<span style="color:var(--text-muted);font-family:Space Mono,monospace;font-size:.75rem;">∅ vide</span>';return;}
+  pileLinked.slice().reverse().forEach((v,ri)=>{
+    const i=pileLinked.length-1-ri;
+    const isTop=i===pileLinked.length-1;
+    const d=document.createElement('div');
+    d.style.display='flex';d.style.alignItems='center';d.style.gap='6px';
+    d.innerHTML=`<div class="linked-cell"><div class="linked-val">${v}</div><div class="linked-ptr">next</div></div>${isTop?'<span class="node-label sommet" style="font-size:.7rem">← sommet</span>':''}`;
+    lnkEl.appendChild(d);
+  });
+  const nil=document.createElement('div');
+  nil.style.cssText='margin-left:6px;';
+  nil.innerHTML='<div class="null-box">NULL</div>';
+  lnkEl.appendChild(nil);
+}
+function pileLog(msg,type){const el=document.getElementById('pile-log');el.textContent='▶ '+msg;el.className='viz-log '+type;}
+function pilePush(){
+  const v=parseInt(document.getElementById('pile-val').value)||0;
+  if(pileArr.length>=PILE_MAX){pileLog('Pile pleine (débordement)!','err');return;}
+  pileArr.push(v);pileLinked.push(v);pileRender();
+  pileLog(`empiler(${v}) — O(1) dans les deux implémentations`,'ok');
+}
+function pilePop(){
+  if(pileArr.length===0){pileLog('Pile vide !','err');return;}
+  const v=pileArr.pop();pileLinked.pop();pileRender();
+  pileLog(`dépiler() → ${v} — O(1) dans les deux implémentations`,'ok');
+}
+function pileReset(){pileArr=[];pileLinked=[];pileRender();document.getElementById('pile-log').textContent='';}
+
+// ─── FILE visualizer ──────────────────────────────────────────────────────────
+let fileQ=[];
+function fileRender(){
+  const el=document.getElementById('file-nodes');
+  el.innerHTML='';
+  if(fileQ.length===0){el.innerHTML='<span style="color:var(--text-muted);font-family:Space Mono,monospace;font-size:.75rem;">∅ vide</span>';return;}
+  fileQ.forEach((v,i)=>{
+    const isHead=i===0,isTail=i===fileQ.length-1;
+    const d=document.createElement('div');
+    d.className='node-cell';
+    d.innerHTML=`<div class="linked-cell" style="border-color:${isHead?'var(--accent3)':isTail?'var(--accent2)':'var(--accent)'}"><div class="linked-val" style="color:${isHead?'var(--accent3)':isTail?'var(--accent2)':'var(--accent)'}">${v}</div><div class="linked-ptr">→</div></div><div class="node-label ${isHead?'tete':isTail?'queue':''}">${isHead?'tête':isTail?'queue':''}</div>`;
+    el.appendChild(d);
+    if(i<fileQ.length-1){const arr=document.createElement('div');arr.className='arrow ptr';arr.textContent='→';el.appendChild(arr);}
+  });
+  const nil=document.createElement('div');nil.className='null-box';nil.textContent='NULL';el.appendChild(nil);
+}
+function fileLog(msg,type){const el=document.getElementById('file-log');el.textContent='▶ '+msg;el.className='viz-log '+type;}
+function fileEnqueue(){
+  const v=parseInt(document.getElementById('file-val').value)||0;
+  fileQ.push(v);fileRender();
+  fileLog(`enfiler(${v}) en queue — O(1) avec pointeur queue`,'ok');
+}
+function fileDequeue(){
+  if(fileQ.length===0){fileLog('File vide !','err');return;}
+  const v=fileQ.shift();fileRender();
+  fileLog(`défiler() → ${v} depuis la tête — O(1)`,'ok');
+}
+function fileReset(){fileQ=[];fileRender();document.getElementById('file-log').textContent='';}
+
+// ─── LISTE visualizer ─────────────────────────────────────────────────────────
+let listeL=[];
+function listeRender(){
+  const el=document.getElementById('liste-nodes');
+  el.innerHTML='';
+  if(listeL.length===0){el.innerHTML='<span style="color:var(--text-muted);font-family:Space Mono,monospace;font-size:.75rem;">∅ liste vide</span>';return;}
+  listeL.forEach((v,i)=>{
+    const isHead=i===0,isTail=i===listeL.length-1;
+    const d=document.createElement('div');
+    d.className='node-cell';
+    d.innerHTML=`<div class="linked-cell"><div class="linked-val" style="color:${isHead?'var(--accent3)':'var(--accent)'}">${v}</div><div class="linked-ptr">*</div></div><div class="node-label ${isHead?'tete':isTail?'queue':''}">${isHead?'tête':isTail?'queue':''}</div>`;
+    el.appendChild(d);
+    if(i<listeL.length-1){const a=document.createElement('div');a.className='arrow ptr';a.textContent='→';el.appendChild(a);}
+  });
+  const nil=document.createElement('div');nil.className='null-box';nil.textContent='NULL';el.appendChild(nil);
+}
+function listeLog(msg,type){const el=document.getElementById('liste-log');el.textContent='▶ '+msg;el.className='viz-log '+type;}
+function listeInsertHead(){
+  const v=parseInt(document.getElementById('liste-val').value)||0;
+  listeL.unshift(v);listeRender();
+  listeLog(`insérer_tête(${v}) — O(1) : simple ajout en tête`,'ok');
+}
+function listeInsertTail(){
+  const v=parseInt(document.getElementById('liste-val').value)||0;
+  listeL.push(v);listeRender();
+  listeLog(`insérer_queue(${v}) — O(n) : parcours jusqu'à la queue (n=${listeL.length-1} étapes)`,'info');
+}
+function listeDeleteHead(){
+  if(listeL.length===0){listeLog('Liste vide !','err');return;}
+  const v=listeL.shift();listeRender();
+  listeLog(`suppr_tête() → ${v} — O(1)`,'ok');
+}
+function listeReset(){listeL=[];listeRender();document.getElementById('liste-log').textContent='';}
+
+// ─── HASH TABLE visualizer ───────────────────────────────────────────────────
+const HASH_SIZE=8;
+let hashTable=Array(HASH_SIZE).fill(null).map(()=>[]);
+function hashFn(k){let h=0;for(const c of k)h=(h+c.charCodeAt(0))%HASH_SIZE;return h;}
+function hashRender(){
+  const el=document.getElementById('hash-slots');
+  el.innerHTML='';
+  for(let i=0;i<HASH_SIZE;i++){
+    const slot=hashTable[i];
+    const d=document.createElement('div');
+    const hasColl=slot.length>1;
+    d.className='hash-slot'+(slot.length?` filled${hasColl?' hash-collision':''}`:' ');
+    if(slot.length===0){
+      d.innerHTML=`<span class="h-idx">[${i}]</span><span class="h-empty">∅</span>`;
+    } else {
+      d.innerHTML=`<span class="h-idx">[${i}]</span>${slot.map(e=>`<div class="h-key">${e.k}</div><div class="h-val">→ ${e.v}</div>`).join('<div style="border-top:1px solid rgba(251,191,36,.2);margin:3px 0;"></div>')}`;
+    }
+    el.appendChild(d);
+  }
+}
+function hashLog(msg,type){const el=document.getElementById('hash-log');el.textContent='▶ '+msg;el.className='viz-log '+type;}
+function hashInsert(){
+  const k=document.getElementById('hash-key').value.trim()||'clé';
+  const v=parseInt(document.getElementById('hash-val').value)||0;
+  const h=hashFn(k);
+  const slot=hashTable[h];
+  const existing=slot.findIndex(e=>e.k===k);
+  if(existing>=0){slot[existing].v=v;hashLog(`Màj "${k}"→${v} en [${h}] — h("${k}")=${h}`,'ok');}
+  else{
+    slot.push({k,v});
+    const msg=slot.length>1?`COLLISION en [${h}] ! "${k}"→${v} (chaîné avec ${slot.length-1} autre(s))`:`Inséré "${k}"→${v} en [${h}] — h("${k}")=${h}`;
+    hashLog(msg,slot.length>1?'err':'ok');
+  }
+  hashRender();
+}
+function hashFind(){
+  const k=document.getElementById('hash-key').value.trim()||'clé';
+  const h=hashFn(k);
+  const entry=hashTable[h].find(e=>e.k===k);
+  hashLog(entry?`Trouvé "${k}"→${entry.v} en [${h}]`:`"${k}" absent (cherché en [${h}])`,'info');
+}
+function hashReset(){hashTable=Array(HASH_SIZE).fill(null).map(()=>[]);hashRender();document.getElementById('hash-log').textContent='';}
+
+// ─── Quiz ──────────────────────────────────────────────────────────────────────
+const ALL_Q=[
+  {q:"Quelle est la complexité de l'<strong>insertion en tête</strong> d'une liste chaînée ?",opts:[
+    {t:"O(n) — il faut parcourir la liste jusqu'à la tête.",ok:false,fb:"Non — la tête est directement accessible. L'insertion en tête ne nécessite aucun parcours : on crée un maillon et on le relie à l'ancienne tête. C'est O(1)."},
+    {t:"O(1) — on crée un maillon et on le relie à la tête.",ok:true,fb:"✓ Exact ! L'insertion en tête d'une liste chaînée est O(1) : on ne parcourt rien."},
+    {t:"O(log n) — on utilise un index binaire.",ok:false,fb:"Non — une liste chaînée simple n'a pas d'index. L'insertion en tête est O(1)."}
+  ]},
+  {q:"Pourquoi l'<strong>insertion en tête d'un tableau</strong> est-elle en O(n) ?",opts:[
+    {t:"Parce qu'il faut chercher la position libre.",ok:false,fb:"Non — la tête (indice 0) est connue. Le problème est de faire de la place pour le nouvel élément."},
+    {t:"Parce qu'il faut décaler tous les éléments existants d'une case vers la droite.",ok:true,fb:"✓ Exact ! Pour insérer à l'indice 0, on doit décaler les n éléments existants → O(n)."},
+    {t:"Parce que malloc est nécessaire pour agrandir le tableau.",ok:false,fb:"Non — un tableau statique n'utilise pas malloc. Le décalage est la vraie raison."}
+  ]},
+  {q:"Quelle structure de données est naturellement décrite par l'acronyme <strong>LIFO</strong> ?",opts:[
+    {t:"La file (queue).",ok:false,fb:"Non — la file est FIFO (First In, First Out). Le premier entré est le premier sorti."},
+    {t:"La pile (stack).",ok:true,fb:"✓ Exact ! LIFO = Last In, First Out. Le dernier empilé est le premier dépilé."},
+    {t:"La table de hachage.",ok:false,fb:"Non — la table de hachage n'est pas une structure LIFO/FIFO, c'est un dictionnaire clé-valeur."}
+  ]},
+  {q:"Dans une <strong>file implémentée par tableau circulaire</strong>, l'indice de la queue est :",opts:[
+    {t:"queue = taille − 1",ok:false,fb:"Non — cela ne tient pas compte de la rotation circulaire et du pointeur de tête."},
+    {t:"queue = (tête + taille) % capacité",ok:true,fb:"✓ Exact ! La rotation circulaire permet d'éviter les décalages tout en gardant l'accès O(1)."},
+    {t:"queue = tête + taille",ok:false,fb:"Non — sans le modulo, on déborderait du tableau lorsque tête + taille > capacité."}
+  ]},
+  {q:"La <strong>gestion des collisions</strong> dans une table de hachage est :",opts:[
+    {t:"Hors programme — on sait seulement que les collisions existent et dégradent les performances.",ok:true,fb:"✓ Exact ! Le BO précise explicitement que la construction de la fonction de hachage et les méthodes de gestion des collisions ne sont pas des exigibles."},
+    {t:"Au programme — les étudiants doivent maîtriser le chaînage et l'adressage ouvert.",ok:false,fb:"Non — le BO dit explicitement que ces méthodes ne sont pas au programme."},
+    {t:"Au programme uniquement en deuxième année.",ok:false,fb:"Non — le BO l'exclut totalement du programme des deux années."}
+  ]},
+  {q:"Quelle est la complexité de la <strong>recherche dans une table de hachage bien dimensionnée</strong> (peu de collisions) ?",opts:[
+    {t:"O(log n) — recherche dichotomique sur les clés hachées.",ok:false,fb:"Non — la recherche dichotomique s'applique aux tableaux triés. Dans une table de hachage, on calcule directement l'indice."},
+    {t:"O(1) en moyenne — on calcule h(clé) et on accède directement à la case.",ok:true,fb:"✓ Exact ! Si peu de collisions, la recherche est O(1) en moyenne. Dans le pire cas (toutes les clés collisionnent), c'est O(n)."},
+    {t:"O(n) — on parcourt toujours tout le tableau.",ok:false,fb:"Non — l'intérêt de la table de hachage est précisément d'éviter le parcours linéaire."}
+  ]},
+  {q:"En OCaml, <code>x :: liste</code> pour une liste existante est une opération :",opts:[
+    {t:"O(n) — la liste entière est copiée.",ok:false,fb:"Non — OCaml utilise le partage de structure. :: crée un unique nouveau maillon qui pointe vers l'ancienne liste. O(1)."},
+    {t:"O(1) — un seul nouveau maillon est créé, l'ancienne liste est partagée.",ok:true,fb:"✓ Exact ! C'est l'un des grands avantages des listes immuables OCaml : le partage de structure rend :: très efficace."},
+    {t:"O(log n) — l'insertion maintient un arbre équilibré.",ok:false,fb:"Non — les listes OCaml sont de simples listes chaînées, pas des arbres équilibrés."}
+  ]},
+  {q:"Pourquoi la <strong>pile implémentée par tableau</strong> est-elle souvent plus rapide en pratique que par maillons chaînés, malgré la même complexité O(1) ?",opts:[
+    {t:"Le tableau a une taille fixe, donc il n'y a jamais de risque de débordement.",ok:false,fb:"Non — c'est même l'inverse : la taille fixe est une limitation, pas un avantage de performance."},
+    {t:"Les éléments du tableau sont contigus en mémoire → meilleur comportement du cache CPU.",ok:true,fb:"✓ Exact ! La localité spatiale favorise le tableau : les éléments sont adjacents en mémoire, réduisant les cache misses. Les maillons chaînés peuvent être dispersés dans le tas."},
+    {t:"Le tableau évite les appels à malloc/free qui sont coûteux.",ok:false,fb:"C'est partiellement vrai mais secondaire. La vraie raison principale est la localité de cache."}
+  ]},
+  {q:"Qu'est-ce que la <strong>sérialisation</strong> d'une structure de données ?",opts:[
+    {t:"La conversion d'une structure en mémoire vers une représentation linéaire (texte ou binaire) pour stockage ou transmission.",ok:true,fb:"✓ Exact ! La sérialisation encode la structure ; la désérialisation la recrée depuis la représentation linéaire."},
+    {t:"L'exécution séquentielle d'algorithmes sur la structure.",ok:false,fb:"Non — séquentiel ici ne fait pas référence à l'ordre d'exécution mais à la conversion vers un format linéaire."},
+    {t:"La vérification de l'invariant de la structure.",ok:false,fb:"Non — c'est le rôle des assertions et des préconditions."}
+  ]},
+  {q:"Pour <strong>enfiler en queue</strong> d'une liste chaînée en O(1), quelle condition est nécessaire ?",opts:[
+    {t:"La liste doit être triée.",ok:false,fb:"Non — trier n'a rien à voir avec l'accès O(1) à la queue."},
+    {t:"Il faut maintenir un pointeur permanent vers le dernier maillon (pointeur de queue).",ok:true,fb:"✓ Exact ! Sans ce pointeur, atteindre la queue nécessite de parcourir toute la liste → O(n)."},
+    {t:"La liste doit être doublement chaînée.",ok:false,fb:"Non — une liste simplement chaînée avec un pointeur de queue suffit pour l'insertion en O(1). La liste doublement chaînée est utile pour d'autres opérations."}
+  ]},
+  {q:"Dans un tableau circulaire de <strong>capacité C</strong>, on a <code>tête = 5</code> et <code>taille = 3</code>. Quel est l'indice de la queue (prochain emplacement libre) ?",opts:[
+    {t:"8",ok:false,fb:"Non — 5+3=8 mais sans modulo, cela peut dépasser la capacité. La formule correcte inclut le modulo."},
+    {t:"(5 + 3) % C = 8 % C",ok:true,fb:"✓ Exact ! L'indice de la queue est (tête + taille) % capacité. Si C=10, la queue est à l'indice 8."},
+    {t:"3",ok:false,fb:"Non — l'indice 3 serait valide si tête=0, mais avec tête=5, on tient compte du décalage circulaire."}
+  ]},
+  {q:"Quelle est la principale <strong>limitation de l'implémentation par tableau</strong> pour une pile ou file ?",opts:[
+    {t:"La complexité des opérations de base est O(n) au lieu de O(1).",ok:false,fb:"Non — empiler/dépiler et enfiler/défiler sont O(1) même avec un tableau."},
+    {t:"La taille maximale est fixée à la création, risque de débordement.",ok:true,fb:"✓ Exact ! On doit choisir une capacité maximale a priori. Si elle est trop petite, on dépasse → problème. Trop grande → gaspillage mémoire."},
+    {t:"Le tableau ne supporte pas les types génériques (void* requis en C).",ok:false,fb:"Non — c'est une contrainte de C mais pas la limitation principale décrite dans le programme."}
+  ]},
+  {q:"Quel format est recommandé pour sérialiser une structure <strong>hiérarchique</strong> (comme un arbre) ?",opts:[
+    {t:"CSV — simple et rapide.",ok:false,fb:"Non — le CSV est adapté aux structures tabulaires (relationnelles). Représenter un arbre en CSV est possible mais peu naturel."},
+    {t:"JSON ou XML — ils encodent naturellement l'imbrication.",ok:true,fb:"✓ Exact ! JSON et XML permettent l'imbrication récursive, ce qui correspond directement à la structure d'un arbre."},
+    {t:"Binaire — plus compact.",ok:false,fb:"Non — le binaire peut être plus efficace mais n'est pas spécifiquement adapté aux structures hiérarchiques. Le programme demande un exemple de format lisible (JSON/XML)."}
+  ]},
+  {q:"En C, pour une <strong>liste chaînée simplement chaînée</strong>, la suppression d'un élément en position i (0 < i < n) nécessite :",opts:[
+    {t:"O(1) — on modifie simplement le pointeur du maillon précédent.",ok:false,fb:"Non — pour modifier le pointeur du maillon à la position i-1, il faut d'abord le trouver, ce qui nécessite un parcours depuis la tête."},
+    {t:"O(n) — il faut parcourir jusqu'au maillon précédent l'élément à supprimer.",ok:true,fb:"✓ Exact ! Pour supprimer le maillon i, on a besoin du maillon i-1 pour mettre à jour son pointeur. Trouver ce maillon coûte O(i) = O(n) dans le pire cas."},
+    {t:"O(log n) — recherche dichotomique sur l'index.",ok:false,fb:"Non — une liste chaînée ne permet pas l'accès aléatoire par index. Il faut parcourir séquentiellement."}
+  ]},
+  {q:"Quelle est la différence principale entre une <strong>file FIFO</strong> et une <strong>pile LIFO</strong> ?",opts:[
+    {t:"La file est plus efficace en mémoire que la pile.",ok:false,fb:"Non — la différence est comportementale, pas mémoire."},
+    {t:"Dans une pile, le dernier élément entré est le premier sorti ; dans une file, le premier entré est le premier sorti.",ok:true,fb:"✓ Exact ! Pile = LIFO (stack, plongeon, appels récursifs) ; File = FIFO (attente, traitement par ordre d'arrivée)."},
+    {t:"La file supporte l'accès aléatoire par indice, pas la pile.",ok:false,fb:"Non — ni la pile ni la file n'offrent l'accès aléatoire dans leur interface standard."}
+  ]},
+  {q:"En OCaml, <code>Hashtbl.find t clé</code> lève quelle exception si la clé est absente ?",opts:[
+    {t:"<code>Invalid_argument</code>",ok:false,fb:"Non — Invalid_argument est levée pour des arguments invalides (ex: accès hors-bornes tableau)."},
+    {t:"<code>Not_found</code>",ok:true,fb:"✓ Exact ! Hashtbl.find lève Not_found si la clé n'existe pas dans la table. Il faut soit utiliser try-with, soit Hashtbl.find_opt qui retourne une option."},
+    {t:"<code>Assert_failure</code>",ok:false,fb:"Non — Assert_failure est levée par assert(). Hashtbl.find utilise Not_found pour les clés absentes."}
+  ]},
+  {q:"Le <strong>redimensionnement d'un tableau dynamique</strong> (doublement de capacité) donne une complexité <strong>amortie</strong> de :",opts:[
+    {t:"O(n) par insertion",ok:false,fb:"Non — si on copie le tableau à chaque insertion, ce serait O(n). Le doublement le fait rarement."},
+    {t:"O(1) amorti par insertion",ok:true,fb:"✓ Exact ! En doublant la capacité lors du dépassement, le coût total de n insertions est O(n), soit O(1) en moyenne par insertion (coût amorti). C'est évoqué dans le programme sans être exigible."},
+    {t:"O(log n) amorti par insertion",ok:false,fb:"Non — c'est O(1) amorti pour le tableau dynamique. O(log n) serait pour un arbre équilibré."}
+  ]},
+  {q:"Quelle affirmation est VRAIE concernant les <strong>deux implémentations d'une pile</strong> (tableau vs maillons) ?",opts:[
+    {t:"Les deux ont les mêmes opérations en O(1), mais le tableau est limité par une taille maximale.",ok:true,fb:"✓ Exact ! Empiler et dépiler sont O(1) dans les deux cas. La différence : tableau = taille fixe + cache-friendly, maillons = taille dynamique + malloc par élément."},
+    {t:"L'implémentation par maillons est toujours plus rapide car pas de tableau à gérer.",ok:false,fb:"Non — les maillons nécessitent des allocations dynamiques (malloc) et ont une mauvaise localité de cache."},
+    {t:"L'implémentation par tableau a des opérations en O(n) car il faut décaler.",ok:false,fb:"Non — pour une pile (LIFO), on n'ajoute et ne retire qu'au sommet, sans décalage."}
+  ]},
+  {q:"Que signifie « structure de données relationnelle » dans le contexte de la sérialisation ?",opts:[
+    {t:"Une structure où les données sont organisées en tables avec des liens entre elles (clés étrangères).",ok:true,fb:"✓ Exact ! Exemple : tables étudiants et cours liées par un identifiant. On la sérialise typiquement en CSV ou SQL."},
+    {t:"Une structure qui contient des relations d'ordre (tableaux triés).",ok:false,fb:"Non — 'relationnel' ici fait référence au modèle relationnel (bases de données), pas à l'ordre."},
+    {t:"Une structure purement fonctionnelle sans état mutable.",ok:false,fb:"Non — le modèle relationnel peut très bien être mutable (bases de données SQL)."}
+  ]}
+];
+
+const QUIZ_SIZE=10;
+let activeQuiz=[],quizAnswered=0,quizScore=0;
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function generateQuiz(){
+  activeQuiz=shuffle(ALL_Q).slice(0,QUIZ_SIZE);
+  quizAnswered=0;quizScore=0;
+  document.getElementById('scorePanel').style.display='none';
+  document.getElementById('quizMeta').textContent=`${QUIZ_SIZE} questions — tirage aléatoire (${ALL_Q.length} disponibles)`;
+  const area=document.getElementById('quizArea');area.innerHTML='';
+  activeQuiz.forEach((q,idx)=>{
+    const opts=shuffle(q.opts);
+    const qid=`dq${idx}`;
+    area.innerHTML+=`
+      <div class="quiz-container">
+        <div class="quiz-title">Question ${idx+1} / ${QUIZ_SIZE}</div>
+        <div class="quiz-question">${q.q}</div>
+        <div class="quiz-options" id="${qid}">
+          ${opts.map(o=>`<div class="quiz-option" data-ok="${o.ok}" data-fb="${escA(o.fb)}" onclick="answerDyn('${qid}',this)"><div class="quiz-indicator"></div>${o.t}</div>`).join('')}
+        </div>
+        <div class="quiz-feedback" id="${qid}-fb"></div>
+      </div>`;
+  });
+  timerReset();timerStart();
+}
+
+function answerDyn(qid,opt){
+  const c=document.getElementById(qid);if(c.dataset.answered)return;
+  c.dataset.answered='1';
+  const ok=opt.dataset.ok==='true';
+  c.querySelectorAll('.quiz-option').forEach(o=>{o.classList.add('answered');o.onclick=null;});
+  opt.classList.add(ok?'correct':'wrong');
+  opt.querySelector('.quiz-indicator').textContent=ok?'✓':'✗';
+  if(!ok)c.querySelectorAll('.quiz-option').forEach(o=>{if(o!==opt)o.style.opacity=o.dataset.ok==='true'?'1':'.38';});
+  const fb=document.getElementById(`${qid}-fb`);
+  fb.textContent=opt.dataset.fb;fb.classList.add('visible');fb.style.color=ok?'var(--accent3)':'#f87171';
+  if(ok)quizScore++;
+  if(++quizAnswered===QUIZ_SIZE)showScore();
+}
+function showScore(){
+  timerPause();
+  const pct=Math.round(quizScore/QUIZ_SIZE*100);
+  document.getElementById('scoreValue').textContent=`${quizScore} / ${QUIZ_SIZE}  (${pct}%)`;
+  document.getElementById('scoreTime').textContent=`Temps : ${document.getElementById('timerDigits').textContent}`;
+  const p=document.getElementById('scorePanel');p.style.display='block';
+  p.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ─── Timer ────────────────────────────────────────────────────────────────────
+let tSec=0,tInt=null,tRun=false,tVis=true;
+function timerStart(){if(tRun)return;tRun=true;tInt=setInterval(()=>{tSec++;updateT();},1000);document.getElementById('btnPause').textContent='⏸ Pause';document.getElementById('btnPause').classList.remove('paused');}
+function timerPause(){if(!tRun)return;clearInterval(tInt);tRun=false;}
+function timerToggle(){if(tRun){timerPause();document.getElementById('btnPause').textContent='▶ Reprendre';document.getElementById('btnPause').classList.add('paused');}else timerStart();}
+function timerReset(){timerPause();tSec=0;updateT();document.getElementById('btnPause').textContent='⏸ Pause';document.getElementById('btnPause').classList.remove('paused');}
+function timerToggleVisible(){tVis=!tVis;document.getElementById('timerDigits').classList.toggle('hidden-timer',!tVis);document.getElementById('btnVisibility').textContent=tVis?'👁 Masquer':'👁 Afficher';}
+function updateT(){const m=Math.floor(tSec/60).toString().padStart(2,'0'),s=(tSec%60).toString().padStart(2,'0');document.getElementById('timerDigits').textContent=`${m}:${s}`;}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  pileRender();fileRender();listeRender();hashRender();
+  setTimeout(()=>{toggleCard('card1');generateQuiz();},200);
+});
+</script>
+</body>
+</html>
